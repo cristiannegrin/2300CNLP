@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReviewPulse · AI Review Lab (NLP)</title>
+<meta name="description" content="AI Review Lab: transformer sentiment analysis, aspect-based sentiment, TF-IDF keywords and reply drafting for customer reviews.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --indigo:#1E1B4B; --deep:#3730A3; --violet:#6D28D9; --pink:#DB2777; --amber:#F59E0B; --mint:#10B981;
+    --ink:#0F172A; --muted:#64748B; --mist:#F5F3FF;
+    --good:#16A34A; --bad:#DC2626; --warn:#F59E0B; --info:#2563EB;
+    --bg:#F5F3FF; --card:rgba(255,255,255,.72); --line:rgba(30,27,75,.12); --fg:var(--ink);
+    --grad:linear-gradient(135deg,#1E1B4B 0%,#3730A3 25%,#6D28D9 50%,#DB2777 75%,#F59E0B 100%);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{ --bg:#0B0A1F; --card:rgba(30,27,75,.55); --line:rgba(255,255,255,.12); --fg:#EDE9FE; --muted:#A5A3C7; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font:400 16px/1.6 Inter,system-ui,sans-serif;color:var(--fg);background:var(--bg);min-height:100vh}
+  body::before{content:"";position:fixed;inset:-20%;z-index:-1;background:
+    radial-gradient(40% 35% at 15% 10%,rgba(109,40,217,.28),transparent 70%),
+    radial-gradient(35% 30% at 85% 20%,rgba(219,39,119,.22),transparent 70%),
+    radial-gradient(40% 35% at 60% 95%,rgba(245,158,11,.18),transparent 70%);filter:blur(20px)}
+  a{color:inherit}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  nav{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;gap:10px;align-items:center;font-weight:700;text-decoration:none;font-size:18px}
+  .logo{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;color:#fff;font-size:16px}
+  .back{font-size:14px;text-decoration:none;padding:8px 14px;border:1px solid var(--line);border-radius:999px}
+  .back:hover{border-color:var(--violet)}
+  header{padding:56px 0 24px}
+  .eyebrow{display:inline-block;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--violet);background:rgba(109,40,217,.1);padding:6px 12px;border-radius:999px}
+  h1{font:400 clamp(36px,6vw,60px)/1.08 "DM Serif Display",serif;margin:16px 0 12px}
+  h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  h2{font:400 28px/1.2 "DM Serif Display",serif;margin:0 0 6px}
+  h3{font-size:15px;margin:0 0 10px;font-weight:600}
+  .lead{font-size:18px;color:var(--muted);max-width:760px;margin:0}
+  .glass{background:var(--card);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(16px);box-shadow:0 10px 40px -20px rgba(30,27,75,.35)}
+  .panel{padding:24px;margin:18px 0}
+  textarea{width:100%;min-height:210px;resize:vertical;border-radius:16px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 60%,transparent);color:var(--fg);padding:14px 16px;font:400 15px/1.55 Inter,sans-serif}
+  textarea:focus,button:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(109,40,217,.35)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+  button{font:600 15px Inter,sans-serif;border:0;border-radius:999px;padding:12px 20px;cursor:pointer;min-height:44px;transition:transform .15s,box-shadow .15s}
+  .primary{background:var(--grad);background-size:160% 160%;color:#fff}
+  .primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px -10px rgba(109,40,217,.7)}
+  .primary:disabled{opacity:.6;cursor:progress;transform:none}
+  .ghost{background:transparent;color:var(--fg);border:1px solid var(--line)}
+  .ghost:hover{border-color:var(--violet)}
+  .status{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}
+  .dot.ok{background:var(--good)} .dot.err{background:var(--bad)}
+  .pulse{animation:pulse 1.1s infinite}
+  @keyframes pulse{50%{opacity:.3}}
+  .grid{display:grid;gap:18px}
+  @media(min-width:860px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}}
+  .kpi{padding:20px}
+  .kpi .big{font:400 44px/1 "DM Serif Display",serif}
+  .kpi small{color:var(--muted);font-size:13px}
+  .stars{color:var(--amber);letter-spacing:2px;font-size:18px}
+  .split{display:flex;height:12px;border-radius:999px;overflow:hidden;background:var(--line);margin:12px 0 6px}
+  .split i{display:block;height:100%}
+  .legend{display:flex;gap:14px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+  .legend b{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+  .bar{display:grid;grid-template-columns:120px 1fr 54px;gap:10px;align-items:center;font-size:14px;margin:7px 0}
+  .track{height:10px;border-radius:999px;background:var(--line);overflow:hidden;display:flex}
+  .track i{height:100%;display:block}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+  .POS{background:rgba(22,163,74,.14);color:var(--good)} .NEG{background:rgba(220,38,38,.14);color:var(--bad)} .NEU{background:rgba(100,116,139,.16);color:var(--muted)}
+  .tags{display:flex;flex-wrap:wrap;gap:8px}
+  .tag{font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 50%,transparent)}
+  .tag b{color:var(--violet);margin-left:4px}
+  .review{padding:14px 0;border-top:1px solid var(--line)}
+  .review:first-child{border-top:0}
+  .review p{margin:6px 0 8px}
+  .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .reply-btn{font-size:13px;padding:6px 12px;min-height:32px}
+  .reply{margin-top:10px;padding:12px 14px;border-left:3px solid var(--violet);background:rgba(109,40,217,.07);border-radius:0 12px 12px 0;font-size:14px;white-space:pre-wrap}
+  .callout{padding:16px 18px;border-radius:16px;background:var(--grad);color:#fff;font-weight:600;margin-top:14px}
+  .callout small{display:block;font-weight:400;opacity:.9}
+  .how li{margin:6px 0;color:var(--muted)}
+  .how b{color:var(--fg)}
+  footer{padding:40px 0;color:var(--muted);font-size:13px;text-align:center}
+  .hidden{display:none}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="index.html"><span class="logo">★</span>ReviewPulse</a>
+  <a class="back" href="index.html">← Back to home</a>
+</div></nav>
+
+<main class="wrap">
+  <header>
+    <span class="eyebrow">NLP enhancement · AI Review Lab</span>
+    <h1>Real AI, reading <span>every review.</span></h1>
+    <p class="lead">This lab runs a <b>transformer neural network (DistilBERT fine-tuned on SST-2)</b> right in your browser to classify the sentiment of every sentence, then combines it with <b>aspect-based sentiment analysis</b>, <b>TF-IDF keyword &amp; phrase extraction</b>, and an <b>automatic reply drafter</b>. Nothing you paste leaves your device.</p>
+  </header>
+
+  <section class="glass panel" aria-labelledby="in-h">
+    <h2 id="in-h">1. Paste your reviews</h2>
+    <p class="lead" style="font-size:15px">One review per line. Use your own Google / Yelp reviews or load the sample set.</p>
+    <label for="input" class="hidden">Reviews</label>
+    <textarea id="input" placeholder="Paste reviews here, one per line…"></textarea>
+    <div class="row">
+      <button class="primary" id="run">Analyze with AI</button>
+      <button class="ghost" id="sample">Load sample reviews</button>
+      <button class="ghost" id="clear">Clear</button>
+      <span class="status" id="status"><span class="dot" id="dot"></span><span id="statusText">AI model not loaded yet — it downloads (~65 MB) the first time you analyze.</span></span>
+    </div>
+  </section>
+
+  <section id="results" class="hidden" aria-live="polite">
+    <div class="grid g3">
+      <div class="glass kpi">
+        <small>Predicted star rating</small>
+        <div class="big" id="kStars">–</div>
+        <div class="stars" id="kStarIcons"></div>
+      </div>
+      <div class="glass kpi">
+        <small>Overall sentiment</small>
+        <div class="big" id="kScore">–</div>
+        <div class="split" id="kSplit"></div>
+        <div class="legend" id="kLegend"></div>
+      </div>
+      <div class="glass kpi">
+        <small>Reviews · sentences analyzed</small>
+        <div class="big" id="kCount">–</div>
+        <small id="kModel"></small>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <section class="glass panel">
+        <h2>2. What they talk about</h2>
+        <p class="lead" style="font-size:14px">Aspect-based sentiment: each sentence is matched to a business aspect, then scored by the transformer.</p>
+        <div id="aspects"></div>
+        <div id="fixFirst"></div>
+      </section>
+      <section class="glass panel">
+        <h2>3. Keywords &amp; phrases</h2>
+        <p class="lead" style="font-size:14px">TF-IDF ranks the words and two-word phrases that make these reviews distinctive (stop-words removed).</p>
+        <h3 style="margin-top:14px">Top phrases</h3>
+        <div class="tags" id="bigrams"></div>
+        <h3 style="margin-top:18px">Top keywords</h3>
+        <div id="keywords"></div>
+      </section>
+    </div>
+
+    <section class="glass panel">
+      <h2>4. Review by review</h2>
+      <p class="lead" style="font-size:14px">Sentiment and confidence from the model, detected aspects, and a one-click reply draft.</p>
+      <div id="reviews"></div>
+    </section>
+  </section>
+
+  <section class="glass panel how">
+    <h2>How the NLP pipeline works</h2>
+    <ol>
+      <li><b>Preprocessing:</b> split reviews into sentences, lowercase, tokenize, remove stop-words.</li>
+      <li><b>Transformer sentiment:</b> each sentence goes through <i>Xenova/distilbert-base-uncased-finetuned-sst-2-english</i> (ONNX, via Transformers.js). Low-confidence predictions are labeled neutral.</li>
+      <li><b>Aspect extraction:</b> a lexicon maps sentences to aspects (food, service, wait time, price, cleanliness, atmosphere, staff) so we know <i>what</i> each opinion is about.</li>
+      <li><b>TF-IDF:</b> term frequency × inverse document frequency over unigrams and bigrams surfaces the most distinctive keywords and phrases.</li>
+      <li><b>Star prediction &amp; impact:</b> sentiment is mapped to a 1–5 scale; each negative aspect's estimated star impact = its share of negative mentions × the gap to 5 stars.</li>
+      <li><b>Reply generation:</b> template-based natural language generation that thanks, acknowledges the specific aspects, and invites the guest back.</li>
+    </ol>
+    <p style="font-size:13px">If the AI model can't load (offline / blocked), the lab falls back to a built-in sentiment lexicon with negation handling, and says so.</p>
+  </section>
+</main>
+
+<footer>ReviewPulse · CAI2300C Introduction to NLP · Made in Miami 🌴</footer>
+
+<script type="module">
+const SAMPLE = [
+  "Best croquetas in Miami, hands down. The ceviche was fresh and the staff were so friendly.",
+  "We waited 50 minutes for a table on Saturday. Way too slow, and nobody apologized.",
+  "Food used to be amazing. Service was slow and the owner clearly doesn't care anymore.",
+  "Yesenia was attentive and warm. She made our anniversary dinner perfect!",
+  "Great flan and café con leche. A bit pricey but worth it.",
+  "Parking is a nightmare on weekends and the music was too loud to talk.",
+  "Our server forgot our order and we waited an hour. Not coming back.",
+  "The dining room was spotless and the atmosphere felt like family.",
+  "Overpriced for the portion size. The lomo saltado was cold when it arrived.",
+  "Fast, friendly service at lunch. The Cuban sandwich is incredible.",
+  "Bathroom was dirty and the tables were sticky. Disappointing.",
+  "Love this place! The empanadas are delicious and the prices are fair."
+];
+
+const ASPECTS = {
+  "Food":        ["food","dish","dishes","croqueta","croquetas","ceviche","flan","empanada","empanadas","sandwich","taste","tasty","delicious","flavor","flavour","fresh","cold","bland","portion","menu","meal","lomo","saltado","dessert","coffee","café","bread","rice","chicken","steak","fries","burger","pizza","salad","soup","cooked","overcooked","undercooked","spicy","haircut","color","cut","repair","oil","brakes"],
+  "Service":     ["service","served","server","waiter","waitress","order","ordered","forgot","attentive","friendly","rude","helpful","apologized","manager","owner","customer"],
+  "Wait time":   ["wait","waited","waiting","slow","fast","quick","minutes","hour","hours","line","delay","late","took forever","reservation","table"],
+  "Price":       ["price","prices","pricey","expensive","cheap","overpriced","worth","value","cost","bill","affordable","fair","deal"],
+  "Cleanliness": ["clean","dirty","spotless","sticky","bathroom","restroom","messy","smell","smelled","hygiene","filthy"],
+  "Atmosphere":  ["atmosphere","music","loud","noisy","ambiance","ambience","vibe","decor","parking","cozy","dining room","seating","family","quiet"],
+  "Staff":       ["staff","team","employee","employees","she","he","yesenia","bartender","host","hostess","chef","cook","stylist","mechanic"]
+};
+
+const STOP = new Set("a about above after again against all am an and any are as at be because been before being below between both but by can could did do does doing down during each few for from further had has have having he her here hers herself him himself his how i if in into is it its itself just me more most my myself no nor not of off on once only or other our ours ourselves out over own same she should so some such than that the their theirs them themselves then there these they this those through to too under until up very was we were what when where which while who whom why will with would you your yours yourself yourselves also us got get one really even much still back came come go went way like i'm it's we're don't didn't wasn't isn't can't won't im dont didnt wasnt isnt cant wont".split(" "));
+
+// ---------- fallback lexicon sentiment (used only if the transformer cannot load) ----------
+const LEX = {good:2,great:3,amazing:4,excellent:4,awesome:4,incredible:4,perfect:4,love:3,loved:3,best:4,delicious:3,fresh:2,friendly:2,attentive:2,warm:1,fast:2,quick:1,spotless:3,clean:2,fair:1,worth:1,nice:2,helpful:2,cozy:2,happy:2,
+  bad:-3,terrible:-4,awful:-4,horrible:-4,worst:-4,slow:-2,rude:-3,cold:-2,dirty:-3,sticky:-2,disappointing:-3,disappointed:-3,overpriced:-3,pricey:-1,expensive:-1,loud:-1,nightmare:-3,forgot:-2,waited:-1,never:-1,bland:-2,messy:-2,noisy:-1,late:-1};
+function lexScore(s){
+  const t = s.toLowerCase().match(/[a-zà-ÿ']+/g)||[]; let sc=0;
+  t.forEach((w,i)=>{ let v=LEX[w]||0; if(v && ["not","no","never","isn't","wasn't","don't","didn't"].includes(t[i-1])) v=-v; sc+=v; });
+  if(/doesn't care|not coming back|way too/i.test(s)) sc-=3;
+  const p = 1/(1+Math.exp(-sc));
+  return {label: p>=.5?"POSITIVE":"NEGATIVE", score: Math.max(p,1-p)};
+}
+
+// ---------- model ----------
+let classifier = null, usingModel = false;
+const $ = id => document.getElementById(id);
+function setStatus(text, state){ $("statusText").textContent=text; $("dot").className="dot "+(state||"")+(state==="load"?" pulse":""); }
+
+async function loadModel(){
+  if (classifier) return;
+  setStatus("Downloading the DistilBERT model… (first time only, ~65 MB)","load");
+  try{
+    const { pipeline, env } = await import("https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2");
+    env.allowLocalModels = false;
+    classifier = await pipeline("sentiment-analysis","Xenova/distilbert-base-uncased-finetuned-sst-2-english",{
+      progress_callback: p => { if(p.status==="progress" && p.file && p.file.endsWith(".onnx")) setStatus(`Downloading model… ${Math.round(p.progress)}%`,"load"); }
+    });
+    usingModel = true;
+    setStatus("Transformer model loaded (DistilBERT · SST-2) — running locally in your browser.","ok");
+  }catch(e){
+    console.warn("Model load failed, using lexicon fallback", e);
+    classifier = async (arr) => arr.map(lexScore);
+    usingModel = false;
+    setStatus("Couldn't load the AI model — using the built-in sentiment lexicon instead.","err");
+  }
+}
+
+// ---------- NLP helpers ----------
+const splitSentences = r => (r.match(/[^.!?¡¿]+[.!?]*/g)||[r]).map(s=>s.trim()).filter(s=>s.length>2);
+const tokens = s => (s.toLowerCase().match(/[a-zà-ÿ']+/g)||[]).filter(w=>w.length>2 && !STOP.has(w));
+function aspectsOf(sentence){
+  const s=" "+sentence.toLowerCase().replace(/[^a-zà-ÿ' ]/g," ")+" ";
+  return Object.entries(ASPECTS).filter(([,kw])=>kw.some(k=>s.includes(" "+k+" "))).map(([a])=>a);
+}
+function toTri(res){ // map binary model output to POS/NEG/NEU using confidence
+  const p = res.label==="POSITIVE" ? res.score : 1-res.score; // probability of positive
+  const lab = p>=0.65 ? "POS" : p<=0.35 ? "NEG" : "NEU";
+  return {lab, p, conf: res.score};
+}
+function tfidf(docs){
+  const N=docs.length, df={}, tf={};
+  const grams = docs.map(d=>{ const t=tokens(d); const g=[...t]; for(let i=0;i<t.length-1;i++) g.push(t[i]+" "+t[i+1]); return g; });
+  grams.forEach(g=>{ new Set(g).forEach(w=>df[w]=(df[w]||0)+1); g.forEach(w=>tf[w]=(tf[w]||0)+1); });
+  const score = Object.keys(tf).map(w=>({w, n:tf[w], s: tf[w]*Math.log(1+N/df[w]) * (w.includes(" ")?1.3:1)}));
+  const uni = score.filter(x=>!x.w.includes(" ")).sort((a,b)=>b.s-a.s).slice(0,12);
+  // keep phrases that repeat, or that carry an opinion word (e.g. "staff friendly", "lomo cold")
+  const opinion = w => w.split(" ").some(t=>LEX[t]!==undefined);
+  const bi  = score.filter(x=> x.w.includes(" ") && (x.n>=2 || opinion(x.w)))
+                   .sort((a,b)=>(b.n-a.n)||(b.s-a.s)).slice(0,12);
+  return {uni,bi};
+}
+function draftReply(text, tri, aspects){
+  const a = aspects.length ? aspects.map(x=>x.toLowerCase()).join(" and ") : "your visit";
+  if (tri.lab==="POS") return `Thank you so much for the kind words! We're thrilled you enjoyed the ${a}. Our team works hard every day, and reviews like yours make it worth it. We can't wait to welcome you back soon!\n— Maria, Owner`;
+  if (tri.lab==="NEG") return `Thank you for taking the time to tell us about this — we're truly sorry your experience with the ${a} didn't meet the standard we hold ourselves to. You're right to expect better. We've shared your feedback with the team and are already working on it. Please reach out to me directly so I can make it right.\n— Maria, Owner`;
+  return `Thanks for the honest feedback about the ${a}. We're glad parts of your visit went well and we're looking at how to make the rest just as good. Hope to see you again soon!\n— Maria, Owner`;
+}
+const esc = s => s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ---------- main ----------
+async function analyze(){
+  const reviews = $("input").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+  if(!reviews.length){ $("input").focus(); return; }
+  $("run").disabled = true; $("run").textContent="Analyzing…";
+  await loadModel();
+  if(usingModel) setStatus("Classifying sentences with DistilBERT…","load");
+
+  const perReview = reviews.map(r=>({text:r, sents:splitSentences(r)}));
+  const allSents = perReview.flatMap(r=>r.sents);
+  const preds = await classifier(allSents);
+  let k=0;
+  const aspectStats = {};
+  perReview.forEach(r=>{
+    r.sentPreds = r.sents.map(s=>{ const t=toTri(preds[k++]); const asp=aspectsOf(s); asp.forEach(a=>{ aspectStats[a]=aspectStats[a]||{pos:0,neg:0,neu:0}; aspectStats[a][t.lab==="POS"?"pos":t.lab==="NEG"?"neg":"neu"]++; }); return {s,t,asp}; });
+    const avgP = r.sentPreds.reduce((x,y)=>x+y.t.p,0)/r.sentPreds.length;
+    const minP = Math.min(...r.sentPreds.map(x=>x.t.p));
+    const p = 0.6*avgP + 0.4*minP; // negative sentences weigh more, like real readers
+    r.tri = { lab: p>=0.6?"POS":p<=0.4?"NEG":"NEU", p, conf: Math.max(p,1-p) };
+    r.aspects = [...new Set(r.sentPreds.flatMap(x=>x.asp))];
+  });
+
+  // KPIs
+  const n=perReview.length, pos=perReview.filter(r=>r.tri.lab==="POS").length, neg=perReview.filter(r=>r.tri.lab==="NEG").length, neu=n-pos-neg;
+  const meanP = perReview.reduce((x,r)=>x+r.tri.p,0)/n;
+  const stars = 1+4*meanP;
+  $("kStars").textContent = stars.toFixed(1)+" ★";
+  $("kStarIcons").textContent = "★".repeat(Math.round(stars))+"☆".repeat(5-Math.round(stars));
+  $("kScore").textContent = Math.round(meanP*100)+"/100";
+  $("kSplit").innerHTML = `<i style="width:${pos/n*100}%;background:var(--good)"></i><i style="width:${neu/n*100}%;background:var(--muted)"></i><i style="width:${neg/n*100}%;background:var(--bad)"></i>`;
+  $("kLegend").innerHTML = `<span><b style="background:var(--good)"></b>Positive ${Math.round(pos/n*100)}%</span><span><b style="background:var(--muted)"></b>Neutral ${Math.round(neu/n*100)}%</span><span><b style="background:var(--bad)"></b>Negative ${Math.round(neg/n*100)}%</span>`;
+  $("kCount").textContent = `${n} · ${allSents.length}`;
+  $("kModel").textContent = usingModel ? "Model: DistilBERT (SST-2), in-browser" : "Model: lexicon fallback";
+
+  // Aspects
+  const totalNeg = Object.values(aspectStats).reduce((x,a)=>x+a.neg,0)||1;
+  const rows = Object.entries(aspectStats).sort((a,b)=>(b[1].pos+b[1].neg+b[1].neu)-(a[1].pos+a[1].neg+a[1].neu));
+  $("aspects").innerHTML = rows.map(([a,s])=>{ const t=s.pos+s.neg+s.neu; return `<div class="bar"><span>${a} <small style="color:var(--muted)">(${t})</small></span><div class="track" role="img" aria-label="${a}: ${s.pos} positive, ${s.neg} negative"><i style="width:${s.pos/t*100}%;background:var(--good)"></i><i style="width:${s.neu/t*100}%;background:var(--muted)"></i><i style="width:${s.neg/t*100}%;background:var(--bad)"></i></div><span style="text-align:right;font-weight:600;color:${s.pos>=s.neg?'var(--good)':'var(--bad)'}">${Math.round(s.pos/t*100)}%👍</span></div>`; }).join("") || "<p>No aspects detected.</p>";
+  const worst = rows.filter(([,s])=>s.neg>0).sort((a,b)=>b[1].neg-a[1].neg)[0];
+  $("fixFirst").innerHTML = worst ? `<div class="callout">Fix this first: ${worst[0]} — ${worst[1].neg} negative mention${worst[1].neg>1?"s":""} <small>Estimated impact ≈ −${((worst[1].neg/totalNeg)*(5-stars)).toFixed(1)} stars. Solve it and the rating should climb.</small></div>` : `<div class="callout">No recurring complaints — keep doing what you're doing! 🎉</div>`;
+
+  // Keywords
+  const {uni,bi} = tfidf(reviews);
+  const max = uni[0]?.s||1;
+  $("keywords").innerHTML = uni.map(x=>`<div class="bar"><span>${esc(x.w)}</span><div class="track"><i style="width:${x.s/max*100}%;background:var(--grad)"></i></div><span style="text-align:right;color:var(--muted)">×${x.n}</span></div>`).join("");
+  $("bigrams").innerHTML = bi.map(x=>`<span class="tag">${esc(x.w)}<b>${x.s.toFixed(1)}</b></span>`).join("");
+
+  // Per-review
+  $("reviews").innerHTML = perReview.map((r,i)=>`
+    <div class="review">
+      <div class="meta"><span class="chip ${r.tri.lab}">${{POS:"Positive",NEG:"Negative",NEU:"Mixed / Neutral"}[r.tri.lab]} · ${Math.round(r.tri.conf*100)}%</span>
+      ${r.aspects.map(a=>`<span class="tag" style="padding:3px 10px;font-size:12px">${a}</span>`).join("")}</div>
+      <p>${esc(r.text)}</p>
+      <button class="ghost reply-btn" data-i="${i}">✍️ Draft a reply</button>
+      <div class="reply hidden" id="reply-${i}"></div>
+    </div>`).join("");
+  document.querySelectorAll(".reply-btn").forEach(b=>b.onclick=()=>{ const r=perReview[b.dataset.i]; const el=$("reply-"+b.dataset.i); el.textContent=draftReply(r.text,r.tri,r.aspects); el.classList.toggle("hidden"); });
+
+  $("results").classList.remove("hidden");
+  if(usingModel) setStatus("Done — analyzed with DistilBERT (SST-2) in your browser.","ok");
+  $("run").disabled=false; $("run").textContent="Analyze with AI";
+  $("results").scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+$("run").onclick = analyze;
+$("sample").onclick = ()=>{ $("input").value = SAMPLE.join("\n"); };
+$("clear").onclick = ()=>{ $("input").value=""; $("results").classList.add("hidden"); };
+$("input").value = SAMPLE.join("\n");
+</script>
+</body>
+</html>
